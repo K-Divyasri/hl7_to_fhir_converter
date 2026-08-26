@@ -1,0 +1,30 @@
+# Render "Blueprint" spec - lets Render read this file straight out of your repo and
+# create the web service for you, instead of you clicking through the dashboard by hand.
+#
+# This is the ONE-CLICK path. It is convenient but a little more opaque when something
+# goes wrong. HOSTING_GUIDE.md walks the MANUAL dashboard path as the primary route
+# (same settings, but you see each field as you type it, which makes mistakes easier to
+# spot the first time). Use whichever you prefer - both produce the same service.
+#
+# To use this file: push it to the repo root (it must be named render.yaml and sit at
+# the top level, next to build_from_scratch/), then in the Render dashboard choose
+# "New" -> "Blueprint" and point it at your repo. Render reads this file and proposes
+# the service below for you to confirm.
+#
+# Docs: https://render.com/docs/blueprint-spec  and  https://render.com/docs/deploy-fastapi
+
+services:
+  - type: web
+    name: h2f-api
+    runtime: python
+    plan: free                      # the free tier - sleeps after 15 min idle, wakes on
+                                     # the next request (takes maybe 30-60s). Fine for a
+                                     # demo, not for anything needing an instant response.
+    rootDir: build_from_scratch     # the service's root inside the repo - this is where
+                                     # requirements.txt and the h2f/ package live.
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn h2f.api:app --host 0.0.0.0 --port $PORT
+    # Render sets $PORT itself; uvicorn must bind to it and to 0.0.0.0 (not 127.0.0.1),
+    # otherwise Render's health check can never reach the process and the deploy fails.
+    healthCheckPath: /health        # matches the GET /health endpoint in h2f/api.py
+    autoDeploy: true                # redeploy automatically on every push to the branch

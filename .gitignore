@@ -1,0 +1,9 @@
+# Generated files and secrets stay out of git. data/sample/*.hl7 IS tracked - it's
+# synthetic and small, and generate_samples.py produces it deterministically anyway.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+out/

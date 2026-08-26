@@ -1,0 +1,52 @@
+# CI: run the pytest suite automatically.
+#
+# IMPORTANT: in your real repo this file must live at  .github/workflows/tests.yml
+# It will NOT run from anywhere else. The copy here under hosting/ is just the template.
+#
+# What it does: every time you push (or open a pull request, or click Run workflow), it
+# spins up a fresh Ubuntu box, installs h2f's dependencies, and runs pytest so you get a
+# green check when the converter works and a red X when it doesn't.
+
+name: Tests
+
+on:
+  # Runs whenever you push commits to any branch.
+  push:
+  # Runs on pull requests too, so a bad change is caught before it merges.
+  pull_request:
+  # Lets you trigger it by hand from the Actions tab (Run workflow button).
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Pull your code onto the runner.
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      # 2. Install Python. Match the version this project targets.
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 3. Install dependencies (fastapi, uvicorn, httpx, pytest, fhir.resources). All of
+      #    them live in build_from_scratch/requirements.txt. working-directory stands the
+      #    runner inside that folder first, because that is where the file is.
+      - name: Install dependencies
+        working-directory: build_from_scratch
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # 4. Run the tests. Again from inside build_from_scratch, because that is where the
+      #    h2f package and the tests/ folder live. Run pytest from the repo root and it
+      #    would not find them. test_api.py drives the FastAPI app in-process through
+      #    TestClient (via httpx) - no real server, no real network - and the
+      #    fhir.resources spec-validation tests are fully offline too, so CI never needs
+      #    to reach out anywhere.
+      - name: Run pytest
+        working-directory: build_from_scratch
+        run: pytest -v

@@ -1,0 +1,11 @@
+# The parser, mapper, and CLI are pure standard-library Python. FastAPI is needed
+# for the service; httpx for its TestClient.
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.27
+pytest>=8.0
+
+# Optional - real spec-level FHIR R4 validation via HL7's own Pydantic models. Fully
+# offline (no network), just an extra pip install. The converter works without it
+# and falls back to hand-rolled structural checks (see h2f/validate.py).
+fhir.resources>=7.1
