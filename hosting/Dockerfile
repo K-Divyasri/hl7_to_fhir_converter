@@ -1,19 +1,22 @@
 # Dockerfile for the h2f FastAPI service.
 #
-# HOW TO USE THIS FILE: it is written to be BUILT FROM INSIDE build_from_scratch/, the
-# same way github_actions/tests.yml is written to be copied into .github/workflows/.
-# Copy it there before building:
+# HOW TO USE THIS FILE: it is written to be BUILT FROM THE REPO ROOT. Point Docker at
+# this file with -f and use the repo root as the build context:
 #
-#   copy hosting\Dockerfile build_from_scratch\Dockerfile      (PowerShell)
-#   cd build_from_scratch
-#   docker build -t h2f-api .
+#   docker build -f hosting/Dockerfile -t h2f-api .
 #   docker run -p 8000:8000 h2f-api
 #
-# Why copy it in rather than point Docker at a parent folder: Docker's build context is
-# whatever directory you build FROM, and this file only needs requirements.txt, the h2f/
-# package, and serve.py - all three already live in build_from_scratch/. Building from
-# there keeps the COPY paths below one level deep and matches exactly what Render/
-# Railway/Fly.io/HF Spaces do when you tell them "root directory: build_from_scratch".
+# Hosts that look for a Dockerfile at the repo root (Hugging Face Spaces, Railway,
+# Fly.io) need it copied there first, the same way github_actions/tests.yml is copied
+# into .github/workflows/:
+#
+#   copy hosting\Dockerfile Dockerfile      (PowerShell)
+#
+# Why the repo root is the build context: Docker's build context is whatever directory
+# you build FROM, and this file only needs requirements.txt, the h2f/ package, and
+# serve.py - all three already live at the repo root. Building from there keeps the
+# COPY paths below one level deep and matches what Render/Railway/Fly.io/HF Spaces
+# do when they build from the repo root.
 #
 # You need this file only for the Docker-based deploy targets (Hugging Face Spaces'
 # Docker SDK, Railway, Fly.io). Render's own web service does NOT need it - Render

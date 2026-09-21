@@ -33,20 +33,17 @@ jobs:
           python-version: "3.12"
 
       # 3. Install dependencies (fastapi, uvicorn, httpx, pytest, fhir.resources). All of
-      #    them live in build_from_scratch/requirements.txt. working-directory stands the
-      #    runner inside that folder first, because that is where the file is.
+      #    them live in requirements.txt at the repo root, which is where the runner
+      #    starts.
       - name: Install dependencies
-        working-directory: build_from_scratch
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      # 4. Run the tests. Again from inside build_from_scratch, because that is where the
-      #    h2f package and the tests/ folder live. Run pytest from the repo root and it
-      #    would not find them. test_api.py drives the FastAPI app in-process through
+      # 4. Run the tests from the repo root, because that is where the h2f package and
+      #    the tests/ folder live. test_api.py drives the FastAPI app in-process through
       #    TestClient (via httpx) - no real server, no real network - and the
       #    fhir.resources spec-validation tests are fully offline too, so CI never needs
       #    to reach out anywhere.
       - name: Run pytest
-        working-directory: build_from_scratch
         run: pytest -v

@@ -33,11 +33,8 @@ git config --global user.email "mathuransada@gmail.com"
 
 ### 1b. The .gitignore
 
-There's already a `.gitignore` at `build_from_scratch/.gitignore`. Since you're pushing
-the whole `06_hl7_to_fhir_converter/` folder as one repo (so `hosting/` and
-`build_from_scratch/` sit together the way the deploy expects), add a `.gitignore` at
-the project root too - `06_hl7_to_fhir_converter/.gitignore` - with the same rules, so
-nothing generated at the top level leaks in either:
+There's already a `.gitignore` at the repo root. Confirm it has these rules, so
+nothing generated leaks in:
 
 ```
 .venv/
@@ -61,10 +58,10 @@ Why these matter, briefly:
   before the day you do need one.
 
 What is **not** ignored, and should show up in `git status` as tracked:
-`build_from_scratch/data/sample/adt_a01.hl7`,
-`build_from_scratch/data/sample/adt_a03.hl7`,
-`build_from_scratch/data/sample/oru_r01.hl7`, and
-`build_from_scratch/data/sample/oru_r01_sparse.hl7`. That's deliberate, not an
+`data/sample/adt_a01.hl7`,
+`data/sample/adt_a03.hl7`,
+`data/sample/oru_r01.hl7`, and
+`data/sample/oru_r01_sparse.hl7`. That's deliberate, not an
 oversight: those four files are small, synthetic, deterministic sample messages -
 `generate_samples.py` produces byte-for-byte the same four files every time it's rerun,
 built from a made-up patient (Chad Scott, MRN696853) and a made-up metabolic panel.
@@ -72,17 +69,16 @@ There is no real patient anywhere in them, nothing to regenerate secretly, and t
 is more useful with them checked in - `curl --data-binary @adt_a01.hl7` (Step 4) only
 works if that file is actually in the repo you deployed.
 
-### 1c. Push the whole project folder, not just build_from_scratch
+### 1c. Push the whole repo, not just part of it
 
-Push `06_hl7_to_fhir_converter/` as the repo root, with `hosting/` and
-`build_from_scratch/` as siblings inside it - same reasoning as Project 5. Render's
-"root directory" setting (Step 3) expects to find `build_from_scratch/` at a known path
-inside the repo; if you push only the inner folder, that path won't line up and
-render.yaml (Step 3d) won't resolve either.
+Push the whole repo as one repo, with `hosting/` and the `h2f/` package as siblings at
+the root. Render (Step 3) builds from the repo root and expects to find
+`requirements.txt` and `h2f/` there; if you push only part of it, that won't line up
+and render.yaml (Step 3d) won't resolve either.
 
 ### 1d. Initialize, stage, commit
 
-From `06_hl7_to_fhir_converter/`:
+From the repo root:
 
 ```powershell
 git init
@@ -97,9 +93,9 @@ git status
 ```
 
 You should **not** see `.venv/`, `.env`, or `.pytest_cache/` listed as tracked. You
-**should** see the four `.hl7` files under `build_from_scratch/data/sample/`. If a
+**should** see the four `.hl7` files under `data/sample/`. If a
 `.venv/` folder shows up as staged, the `.gitignore` isn't catching it - run
-`git rm -r --cached build_from_scratch/.venv`, fix the ignore rule, and commit again,
+`git rm -r --cached .venv`, fix the ignore rule, and commit again,
 before you push.
 
 ### 1e. Make the empty repo on github.com
@@ -128,13 +124,13 @@ git push -u origin main
 The first push pops a browser sign-in or credential prompt - use it (a typed password
 no longer works; use the browser flow or a Personal Access Token). Refresh the GitHub
 page and confirm your files are there, including the four `.hl7` samples under
-`build_from_scratch/data/sample/`.
+`data/sample/`.
 
 ---
 
 ## Step 2 - Turn on CI (run the tests automatically)
 
-`build_from_scratch/tests/` has 28 tests covering the parser, the field mappings, the
+`tests/` has 28 tests covering the parser, the field mappings, the
 FHIR bundle builder, the structural + spec validation, and the API itself (via
 FastAPI's `TestClient`, which calls the app in-process over `httpx` - no real server,
 no network needed). Right now those only run when you type `pytest`. GitHub Actions
@@ -144,7 +140,7 @@ runs them for you, on GitHub's machines, on every push, for free.
 
 A workflow only runs from `.github/workflows/` in your repo - nowhere else. This
 hosting folder ships a ready-made one at `hosting/github_actions/tests.yml`. From the
-project root:
+repo root:
 
 ```powershell
 mkdir .github\workflows
@@ -161,15 +157,14 @@ On every push (or pull request, or a manual click from the Actions tab) it:
 
 1. Checks out your code onto a fresh Ubuntu box.
 2. Installs Python 3.12.
-3. Installs `build_from_scratch/requirements.txt` (fastapi, uvicorn, httpx, pytest,
+3. Installs `requirements.txt` (fastapi, uvicorn, httpx, pytest,
    fhir.resources).
-4. Runs `pytest -v` inside `build_from_scratch/`.
+4. Runs `pytest -v` from the repo root.
 
-The `working-directory: build_from_scratch` line on the install and test steps matters:
-it stands the runner inside that folder because that's where the `h2f` package and
-`tests/` live. Run pytest from the repo root instead and it wouldn't find either. It
-also means the 28 tests include real FHIR R4 spec validation via `fhir.resources` on
-every push - CI is not just checking that the code runs, it's checking that the
+There is no `working-directory:` line: the `h2f` package and `tests/` live at the repo
+root, which is where the runner starts. The 28 tests include real FHIR R4 spec
+validation via `fhir.resources` on every push - CI is not just checking that the code
+runs, it's checking that the
 Bundles the code produces are actually valid FHIR, offline, every time.
 
 ### 2c. Watch it run, add the badge
@@ -219,7 +214,7 @@ your repos (it needs read access to deploy from one).
    | Field | Value |
    |---|---|
    | **Name** | `h2f-api` (or anything - this becomes part of your URL) |
-   | **Root Directory** | `build_from_scratch` |
+   | **Root Directory** | (leave blank - the repo root) |
    | **Runtime** | `Python 3` |
    | **Build Command** | `pip install -r requirements.txt` |
    | **Start Command** | `uvicorn h2f.api:app --host 0.0.0.0 --port $PORT` |
@@ -227,11 +222,11 @@ your repos (it needs read access to deploy from one).
 
    Two of these are the ones people get wrong:
 
-   - **Root Directory: `build_from_scratch`** - this tells Render "stand inside this
-     folder before running anything else." Without it, Render looks for
-     `requirements.txt` at the repo root, doesn't find it (it's a level down), and the
-     build fails immediately. This is exactly the same idea as the CI workflow's
-     `working-directory`.
+   - **Root Directory: leave it blank** - `requirements.txt` and the `h2f/` package
+     both live at the repo root, which is where Render builds from by default, so
+     there is nothing to point it at. (If you ever nest this project in a subfolder
+     of a bigger repo, set Root Directory to that subfolder - the same idea as a CI
+     workflow's `working-directory`.)
    - **`--host 0.0.0.0`, not `127.0.0.1`** - `serve.py`'s default (`127.0.0.1`) only
      accepts connections from inside the same machine. Render's health checker and the
      outside world both reach your process over the network, from a different
@@ -240,8 +235,8 @@ your repos (it needs read access to deploy from one).
      runtime and expects your process to bind to whatever it hands you, not a
      hardcoded 8000.
 
-4. Click **Create Web Service**. Render clones the repo, `cd`s into
-   `build_from_scratch`, runs the build command, then the start command. First deploy
+4. Click **Create Web Service**. Render clones the repo,
+   runs the build command from the repo root, then the start command. First deploy
    takes a couple of minutes - watch the log scroll. When it says "Live," Render shows
    you a URL like `https://h2f-api.onrender.com`.
 
@@ -251,8 +246,8 @@ your repos (it needs read access to deploy from one).
 
 ### 3c. If the deploy goes red
 
-- **"requirements.txt not found"** - Root Directory is wrong or missing. It must be
-  `build_from_scratch`, spelled exactly, no leading slash.
+- **"requirements.txt not found"** - Root Directory is set to something. Leave it
+  blank so Render builds from the repo root.
 - **Health check fails / service never goes "Live"** - almost always the host/port.
   Double check the start command says `--host 0.0.0.0 --port $PORT` verbatim, not
   `127.0.0.1` and not a hardcoded `8000`.
@@ -280,8 +275,8 @@ reproduce it (on a new repo, or after deleting and recreating the service):
    ```
 
 2. Render dashboard -> **New** -> **Blueprint** -> pick your repo. Render parses
-   `render.yaml`, shows you the one service it found (`h2f-api`, free plan, root dir
-   `build_from_scratch`), and you click **Apply** to create it.
+   `render.yaml`, shows you the one service it found (`h2f-api`, free plan, repo
+   root), and you click **Apply** to create it.
 
 Read `hosting/render.yaml` - it's commented line by line, including the
 `healthCheckPath: /health`, which points at the `GET /health` endpoint already in
@@ -321,9 +316,9 @@ Three others worth knowing about if Render ever doesn't fit, all of which use
   for an API-shaped project like this one.
 
 All three need the same `Dockerfile` shape as `hosting/Dockerfile` in this folder (see
-its header comment for exactly how to build it - short version: copy it into
-`build_from_scratch/` and build from there, so its `COPY` paths line up with the
-`h2f/` package).
+its header comment for exactly how to build it - short version: build from
+the repo root with `-f hosting/Dockerfile`, or copy it to the repo root, so its `COPY`
+paths line up with the `h2f/` package).
 
 ---
 
@@ -345,7 +340,7 @@ this is often just easier to test straight from a terminal, where you can point 
 at an actual file on disk instead of copy-pasting multi-line text into a browser
 widget. Both work; curl is usually less fiddly for this one endpoint specifically.
 
-Swap in your real deployed URL and run these from `build_from_scratch/` (so the sample
+Swap in your real deployed URL and run these from the repo root (so the sample
 paths resolve) against your own deployed service:
 
 ```powershell

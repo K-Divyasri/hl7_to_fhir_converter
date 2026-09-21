@@ -7,7 +7,7 @@
 # spot the first time). Use whichever you prefer - both produce the same service.
 #
 # To use this file: push it to the repo root (it must be named render.yaml and sit at
-# the top level, next to build_from_scratch/), then in the Render dashboard choose
+# the top level of the repo), then in the Render dashboard choose
 # "New" -> "Blueprint" and point it at your repo. Render reads this file and proposes
 # the service below for you to confirm.
 #
@@ -20,8 +20,8 @@ services:
     plan: free                      # the free tier - sleeps after 15 min idle, wakes on
                                      # the next request (takes maybe 30-60s). Fine for a
                                      # demo, not for anything needing an instant response.
-    rootDir: build_from_scratch     # the service's root inside the repo - this is where
-                                     # requirements.txt and the h2f/ package live.
+    # No rootDir needed: requirements.txt and the h2f/ package live at the repo root,
+    # which is where Render builds from by default.
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn h2f.api:app --host 0.0.0.0 --port $PORT
     # Render sets $PORT itself; uvicorn must bind to it and to 0.0.0.0 (not 127.0.0.1),
